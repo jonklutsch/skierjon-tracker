@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 type Sighting = {
@@ -18,11 +18,6 @@ type Sighting = {
   kfed_landed: boolean;
   published: boolean;
 };
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-);
 
 export default function Home() {
   const mapContainer = useRef<HTMLDivElement | null>(null);
@@ -575,7 +570,7 @@ export default function Home() {
                   <p className="mt-3 text-sm font-black tracking-[0.1em]">
 
                     {selectedSighting.kfed_landed
-                      ? "✓ K-FED LANDED"
+                      ? "✓ K-FED COMPLETED"
                       : "○ K-FED NOT LOGGED"}
 
                   </p>

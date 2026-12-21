@@ -1,12 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-);
+import { supabase } from "../supabase";
 
 type Mode = "submit" | "manual" | "edit";
 
@@ -900,7 +895,7 @@ export default function AdminPage() {
                       />
 
                       <span className="text-sm font-bold">
-                        K-FED LANDED
+                        K-FED COMPLETED
                       </span>
                     </label>
 
@@ -1101,7 +1096,7 @@ function NewSightingFields({
         />
 
         <span className="text-sm font-bold tracking-[0.1em]">
-          K-FED LANDED
+          K-FED COMPLETED
         </span>
       </label>
 
