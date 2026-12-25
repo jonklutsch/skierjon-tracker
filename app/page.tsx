@@ -1,5 +1,6 @@
 "use client";
 
+import TrackerImage from "next/image";
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import { supabase } from "./supabase";
@@ -385,45 +386,63 @@ export default function Home() {
 
         {/* HEADER */}
 
-        <header className="flex flex-col gap-4 border-b-4 border-[#6d88a8] px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+        <header className="border-b-4 border-[#6d88a8]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+              <TrackerImage
+                src="/kfaa-logos/kfaa.webp"
+                alt="K-Fed Across America"
+                width={2048}
+                height={1266}
+                sizes="(min-width: 640px) 144px, 96px"
+                className="h-auto w-24 shrink-0 sm:w-36"
+                priority
+              />
+              <h1 className="text-xl font-black leading-tight tracking-[0.1em] sm:text-2xl xl:text-3xl">
+                SKIERJON TRACKER
+              </h1>
+            </div>
 
-          <div>
-            <h1 className="text-2xl font-black tracking-[0.14em] sm:text-3xl">
-              SKIERJON TRACKER
-            </h1>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
 
-            <p className="mt-1 text-xs tracking-[0.25em] text-[#90a9c3] sm:text-sm">
-              K-FED ACROSS AMERICA
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-
-            <a
-              href="https://www.instagram.com/skierjon/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="border-2 border-[#6d88a8] bg-[#10243a] px-5 py-3 text-center text-xs font-black tracking-[0.12em] transition hover:border-white hover:bg-[#16314d] sm:text-sm"
-            >
-              VISIT SKIERJON’S INSTAGRAM ↗
-            </a>
-
-            {latestSighting && (
-              <button
-                type="button"
-                onClick={() =>
-                  focusSighting(
-                    latestSighting
-                  )
-                }
-                className="border-2 border-white bg-white px-5 py-3 text-xs font-black tracking-[0.14em] text-[#06111f] transition hover:bg-[#d9e8f6] sm:text-sm"
+              <a
+                href="https://www.instagram.com/skierjon/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border-2 border-[#6d88a8] bg-[#10243a] px-5 py-3 text-center text-xs font-black tracking-[0.12em] transition hover:border-white hover:bg-[#16314d] sm:text-sm"
               >
-                ◎ LOCATE SKIERJON
-              </button>
-            )}
+                VISIT SKIERJON’S INSTAGRAM ↗
+              </a>
+
+              {latestSighting && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    focusSighting(
+                      latestSighting
+                    )
+                  }
+                  className="border-2 border-white bg-white px-5 py-3 text-xs font-black tracking-[0.14em] text-[#06111f] transition hover:bg-[#d9e8f6] sm:text-sm"
+                >
+                  ◎ LOCATE SKIERJON
+                </button>
+              )}
+
+            </div>
 
           </div>
-
+          <ul aria-label="K-Fed Across America partners" className="isolate m-0 flex list-none items-center justify-center gap-5 border-t border-[#6d88a8] bg-[#02070d] px-3 py-2 sm:gap-12">
+            <li className="w-[22vw] max-w-[96px]">
+              <TrackerImage src="/kfaa-logos/pit-viper.webp" alt="Pit Viper" width={1170} height={551} sizes="96px" className="block h-auto w-full" />
+            </li>
+            {/* The square Ikon asset has dark margins around a centered wordmark. */}
+            <li className="relative aspect-[2.16] w-[20vw] max-w-[88px] overflow-hidden mix-blend-lighten">
+              <TrackerImage src="/kfaa-logos/ikon-pass.webp" alt="Ikon Pass" fill sizes="196px" className="scale-[2.12] object-cover contrast-125" />
+            </li>
+            <li className="w-[28vw] max-w-[132px]">
+              <TrackerImage src="/kfaa-logos/freeskier.webp" alt="FREESKIER" width={448} height={92} sizes="132px" className="block h-auto w-full" />
+            </li>
+          </ul>
         </header>
 
         {/* MAP + SOCIAL FEED */}
