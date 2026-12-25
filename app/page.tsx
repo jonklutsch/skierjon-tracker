@@ -25,6 +25,18 @@ export default function Home() {
   const map = useRef<mapboxgl.Map | null>(null);
 
   const [sightings, setSightings] = useState<Sighting[]>([]);
+  const [introActive, setIntroActive] = useState(true);
+  useEffect(() => {
+    // Run alongside the data request. Direct sighting links skip the intro hold.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        new URLSearchParams(window.location.search).has("sighting")) {
+      setIntroActive(false);
+      return;
+    }
+    const introTimer = window.setTimeout(() => setIntroActive(false), 1100);
+    return () => window.clearTimeout(introTimer);
+  }, []);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,8 +109,7 @@ export default function Home() {
         sighting.latitude,
       ],
       zoom: 10,
-      duration: 1600,
-      essential: true,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1600,
     });
 
     if (updateUrl && typeof window !== "undefined") {
@@ -211,6 +222,27 @@ export default function Home() {
       zoom: 3.2,
     });
 
+    // Tint the existing Mapbox basemap without filtering controls or markers.
+    const trackerMap = map.current;
+    trackerMap.once("load", () => {
+      for (const layer of trackerMap.getStyle()?.layers ?? []) {
+        if (layer.type === "background") {
+          trackerMap.setPaintProperty(layer.id, "background-color", "#24254f");
+        } else if (layer.type === "fill") {
+          const water = /water|ocean|lake/i.test(layer.id);
+          const park = /park|landcover|wood/i.test(layer.id);
+          trackerMap.setPaintProperty(layer.id, "fill-color",
+            water ? "#404bc5" : park ? "#303162" : "#292957");
+        } else if (layer.type === "line") {
+          trackerMap.setPaintProperty(layer.id, "line-color",
+            /admin|boundary/i.test(layer.id) ? "#969bd0" : "#565992");
+        } else if (layer.type === "symbol" && layer.layout?.["text-field"]) {
+          trackerMap.setPaintProperty(layer.id, "text-color", "#e2e4ff");
+          trackerMap.setPaintProperty(layer.id, "text-halo-color", "#202145");
+        }
+      }
+    });
+
     map.current.addControl(
       new mapboxgl.NavigationControl(),
       "top-right"
@@ -229,15 +261,15 @@ export default function Home() {
       markerWrapper.style.placeItems = "center";
       markerWrapper.style.cursor = "pointer";
 
-      if (isLatest) {
+      if (isLatest && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const pulseRing =
           document.createElement("div");
 
         pulseRing.style.gridArea = "1 / 1";
-        pulseRing.style.width = "38px";
-        pulseRing.style.height = "38px";
+        pulseRing.style.width = "42px";
+        pulseRing.style.height = "42px";
         pulseRing.style.border =
-          "2px solid white";
+          "2px solid #ff647b";
         pulseRing.style.borderRadius = "50%";
         pulseRing.style.pointerEvents = "none";
 
@@ -267,26 +299,28 @@ export default function Home() {
       markerDot.style.gridArea = "1 / 1";
 
       markerDot.style.width = isLatest
-        ? "25px"
-        : "20px";
+        ? "36px"
+        : "32px";
 
       markerDot.style.height = isLatest
-        ? "25px"
-        : "20px";
+        ? "36px"
+        : "32px";
 
       markerDot.style.borderRadius = "50%";
 
       markerDot.style.background = isLatest
-        ? "#ffffff"
-        : "#7894b1";
+        ? "#c42b43"
+        : "#4145f5";
 
       markerDot.style.border =
-        "4px solid #06111f";
+        "2px solid #fff";
 
       markerDot.style.boxShadow = isLatest
-        ? "0 0 18px rgba(255,255,255,0.9)"
-        : "0 0 7px rgba(120,148,177,0.5)";
+        ? "0 0 18px rgba(196,43,67,0.85)"
+        : "0 0 7px rgba(65,69,245,0.65)";
 
+      markerDot.textContent = String(index + 1).padStart(2, "0");
+      markerDot.style.cssText += ";display:grid;place-items:center;color:white;font:bold 12px Arial,sans-serif;";
       markerWrapper.appendChild(markerDot);
 
       markerWrapper.addEventListener(
@@ -333,7 +367,7 @@ export default function Home() {
   }, [sightings, loading]);
 
   useEffect(() => {
-    if (!latestSighting) return;
+    if (introActive || loading || !latestSighting) return;
     if (typeof window === "undefined") return;
 
     const requestedId =
@@ -346,8 +380,12 @@ export default function Home() {
     const storageKey =
       "kfaa-latest-signal-seen";
 
-    const previouslySeen =
-      localStorage.getItem(storageKey);
+    let previouslySeen: string | null = null;
+    try {
+      previouslySeen = localStorage.getItem(storageKey);
+    } catch {
+      // Private browsing can disable storage.
+    }
 
     if (
       previouslySeen ===
@@ -358,7 +396,7 @@ export default function Home() {
 
     setNewSignal(latestSighting);
 
-    window.setTimeout(() => {
+    const focusTimer = window.setTimeout(() => {
       focusSighting(
         latestSighting,
         false
@@ -368,50 +406,137 @@ export default function Home() {
     const timer = window.setTimeout(() => {
       setNewSignal(null);
 
-      localStorage.setItem(
-        storageKey,
-        String(latestSighting.id)
-      );
+      try {
+        localStorage.setItem(storageKey, String(latestSighting.id));
+      } catch {
+        // The map stays usable without cross-visit persistence.
+      }
     }, 2600);
 
     return () => {
+      window.clearTimeout(focusTimer);
       window.clearTimeout(timer);
     };
-  }, [latestSighting]);
+  }, [latestSighting, introActive, loading]);
 
   return (
-    <main className="min-h-screen bg-[#06111f] p-3 text-white sm:p-4">
+    <main className="min-h-screen bg-[#f7f6f4] text-[#292957]">
 
-      <div className="mx-auto max-w-[1450px] border-4 border-[#6d88a8] bg-[#0b1b2c] shadow-[8px_8px_0_#02070d]">
+      <style>{String.raw`
+.kfaa-screen {
+  position:absolute; inset:0; z-index:40; isolation:isolate; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:16px; text-align:center; color:#fff;
+  background:radial-gradient(ellipse at center,#303266 0%,#24254f 65%,#191939 100%);
+  font-family:Arial,Helvetica,sans-serif; font-weight:900;
+}
+.kfaa-screen::before,.kfaa-screen::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:2;
+}
+.kfaa-screen::after {
+  background:repeating-linear-gradient(0deg,rgba(7,7,39,.16) 0 1px,transparent 1px 4px);
+  box-shadow:inset 0 0 70px rgba(6,4,29,.36);
+}
+.kfaa-screen::before {
+  background:linear-gradient(transparent 0%,rgba(193,203,255,.075) 46%,rgba(177,196,255,.13) 50%,transparent 52%);
+  animation:kfaa-roll 2.35s linear infinite;
+}
+.kfaa-search,.kfaa-title {
+  position:relative; margin:0; text-shadow:-1.6px 0 #ff405d,1.6px 0 #485bff;
+}
+.kfaa-search {
+  font-size:clamp(12px,2.7vw,21px); letter-spacing:.21em;
+  animation:kfaa-pulse 1.65s ease-in-out infinite;
+}
+.kfaa-search::after,.kfaa-title::after {
+  position:absolute; inset:0; color:white; clip-path:inset(42% 0 37% 0);
+  text-shadow:-4px 0 #fa415e,4px 0 #354bff; opacity:0;
+}
+.kfaa-search::after { content:"LOCATING SKIERJON..."; animation:kfaa-tear 2.2s steps(1,end) infinite; }
+.kfaa-alert {
+  z-index:30; pointer-events:none;
+  background:radial-gradient(ellipse,#191a40d9,#121333f5);
+  animation:kfaa-reveal 2600ms linear forwards;
+}
+.kfaa-panel {
+  position:relative; width:min(100%,410px); box-sizing:border-box; min-width:0;
+  border:4px solid white; background:#292957; padding:30px 10px;
+  box-shadow:7px 7px #c42b43,-3px -2px #4145f5;
+  animation:kfaa-lock 440ms ease-out both;
+}
+.kfaa-acquired {
+  margin:0; font-size:clamp(10px,2.3vw,13px); letter-spacing:.32em;
+  color:#d4d8ff; animation:kfaa-pulse 1.65s ease-in-out infinite;
+}
+.kfaa-title {
+  font-size:clamp(23px,6.2vw,41px); letter-spacing:.065em;
+  line-height:1.08; margin:18px 0;
+}
+.kfaa-title::after {
+  content:"NEW SIGNAL\A DETECTED"; white-space:pre-line;
+  animation:kfaa-tear 1.4s steps(1,end) 1,kfaa-tear 1.4s steps(1,end) 2320ms 1;
+}
+.kfaa-place { font-size:13px; letter-spacing:.15em; margin:0; overflow-wrap:anywhere; }
+@keyframes kfaa-roll {from{transform:translateY(-72%)}to{transform:translateY(72%)}}
+@keyframes kfaa-pulse {0%,100%{opacity:1} 49%{opacity:.68} 52%{opacity:.78} 55%{opacity:.69}}
+@keyframes kfaa-tear {
+  0%,17%,100%{opacity:0}
+  4%{opacity:.86;transform:translateX(-8px);clip-path:inset(22% 0 58%)}
+  9%{opacity:.65;transform:translateX(6px);clip-path:inset(63% 0 19%)}
+  13%{opacity:.76;transform:translateX(-3px);clip-path:inset(40% 0 48%)}
+}
+@keyframes kfaa-lock {
+  0%{transform:scale(.88,.014);opacity:.45}
+  22%{transform:scale(1,.04);opacity:1}
+  51%{transform:translateX(-4px) skewX(-3deg) scaleY(1.015)}
+  65%{transform:translateX(3px) skewX(2deg)}
+  100%{transform:none}
+}
+@keyframes kfaa-reveal {
+  0%,89%{opacity:1;transform:none}
+  91%{transform:translateX(-3px) skewX(.7deg)}
+  93%{transform:translateX(2px)}
+  95%{transform:none;opacity:1}
+  100%{transform:none;opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .kfaa-screen,.kfaa-screen *,.kfaa-screen::before,.kfaa-screen *::after {animation:none!important}
+  .kfaa-screen::before,.kfaa-screen::after,.kfaa-screen *::after{display:none}
+  .kfaa-screen *{text-shadow:none}
+}
+`}</style>
+      <div className="mx-auto max-w-[1450px] bg-[#f7f6f4]">
 
         {/* HEADER */}
 
-        <header className="border-b-4 border-[#6d88a8]">
+        <header className="border-b-2 border-[#292957]">
           <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3 sm:gap-5">
               <TrackerImage
-                src="/kfaa-logos/kfaa.webp"
+                src="/kfaa-logos/kfaa-color.webp"
                 alt="K-Fed Across America"
-                width={2048}
-                height={1266}
-                sizes="(min-width: 640px) 144px, 96px"
-                className="h-auto w-24 shrink-0 sm:w-36"
+                width={2047}
+                height={1385}
+                sizes="(min-width: 640px) 176px, 96px"
+                className="h-auto w-24 shrink-0 sm:w-44"
                 priority
               />
-              <h1 className="text-xl font-black leading-tight tracking-[0.1em] sm:text-2xl xl:text-3xl">
+              <h1 className="text-xl font-black leading-tight tracking-tight sm:text-3xl xl:text-4xl">
                 SKIERJON TRACKER
+                <span className="mt-1 block font-mono text-[10px] font-bold tracking-[0.12em] text-[#505390] sm:text-sm">
+                  K-FED ACROSS AMERICA
+                </span>
               </h1>
             </div>
 
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
 
               <a
                 href="https://www.instagram.com/skierjon/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border-2 border-[#6d88a8] bg-[#10243a] px-5 py-3 text-center text-xs font-black tracking-[0.12em] transition hover:border-white hover:bg-[#16314d] sm:text-sm"
+                className="border-2 border-[#292957] bg-white px-2 py-3 text-center text-[10px] font-black tracking-wider shadow-[3px_3px_0_#292957] transition hover:bg-[#e9eaff] sm:px-5 sm:text-sm"
               >
-                VISIT SKIERJON’S INSTAGRAM ↗
+                INSTAGRAM ↗
               </a>
 
               {latestSighting && (
@@ -422,7 +547,7 @@ export default function Home() {
                       latestSighting
                     )
                   }
-                  className="border-2 border-white bg-white px-5 py-3 text-xs font-black tracking-[0.14em] text-[#06111f] transition hover:bg-[#d9e8f6] sm:text-sm"
+                  className="border-2 border-[#c42b43] bg-[#c42b43] px-1 py-3 text-[10px] font-black tracking-wider text-white shadow-[3px_3px_0_#292957] transition hover:bg-[#a82037] sm:px-5 sm:text-sm"
                 >
                   ◎ LOCATE SKIERJON
                 </button>
@@ -431,7 +556,7 @@ export default function Home() {
             </div>
 
           </div>
-          <ul aria-label="K-Fed Across America partners" className="isolate m-0 flex list-none items-center justify-center gap-5 border-t border-[#6d88a8] bg-[#02070d] px-3 py-2 sm:gap-12">
+          <ul aria-label="K-Fed Across America partners" className="isolate m-0 flex list-none items-center justify-center gap-5 border-t border-[#292957] bg-[#292957] px-3 py-2 sm:gap-12">
             <li className="w-[22vw] max-w-[96px]">
               <TrackerImage src="/kfaa-logos/pit-viper.webp" alt="Pit Viper" width={1170} height={551} sizes="96px" className="block h-auto w-full" />
             </li>
@@ -451,32 +576,28 @@ export default function Home() {
 
           {/* MAP */}
 
-          <div className="relative h-[62vh] min-h-[460px] overflow-hidden border-4 border-[#405b78] bg-[#10243a]">
+          <div className="relative h-[62vh] min-h-[460px] overflow-hidden border-2 border-[#292957] bg-[#24254f]">
 
             <div
               ref={mapContainer}
               className="h-full w-full"
             />
 
-            {loading && (
-              <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#06111f]">
-
-                <p className="animate-pulse font-black tracking-[0.25em]">
-                  LOCATING SKIERJON...
-                </p>
-
+            {!error && (loading || introActive) && (
+              <div className="kfaa-screen" role="status">
+                <p className="kfaa-search">LOCATING SKIERJON...</p>
               </div>
             )}
 
             {error && (
-              <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#06111f] p-6 text-center">
+              <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#292957] text-white p-6 text-center">
 
                 <div>
                   <p className="font-black">
                     TRACKER CONNECTION ERROR
                   </p>
 
-                  <p className="mt-2 text-sm text-[#90a9c3]">
+                  <p className="mt-2 text-sm text-[#bfc5f6]">
                     {error}
                   </p>
                 </div>
@@ -487,28 +608,14 @@ export default function Home() {
             {/* NEW SIGNAL */}
 
             {newSignal && (
-              <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#06111f]/85 p-6 text-center">
-
-                <div className="border-4 border-white bg-[#071625] px-8 py-8 shadow-[8px_8px_0_#000]">
-
-                  <p className="animate-pulse text-xs font-black tracking-[0.35em] text-[#90a9c3]">
-                    SIGNAL ACQUIRED
+              <div className="kfaa-screen kfaa-alert" role="status">
+                <div className="kfaa-panel">
+                  <p className="kfaa-acquired">SIGNAL ACQUIRED</p>
+                  <p className="kfaa-title">NEW SIGNAL<br />DETECTED</p>
+                  <p className="kfaa-place">
+                    {newSignal.city.toUpperCase()},{" "}{newSignal.state.toUpperCase()}
                   </p>
-
-                  <p className="mt-4 text-3xl font-black tracking-[0.08em] sm:text-4xl">
-                    NEW SIGNAL
-                    <br />
-                    DETECTED
-                  </p>
-
-                  <p className="mt-5 text-sm font-bold tracking-[0.16em]">
-                    {newSignal.city.toUpperCase()}
-                    ,{" "}
-                    {newSignal.state.toUpperCase()}
-                  </p>
-
                 </div>
-
               </div>
             )}
 
@@ -517,9 +624,9 @@ export default function Home() {
             {latestSighting &&
               !selectedSighting &&
               !newSignal && (
-                <div className="pointer-events-none absolute bottom-4 left-4 z-10 max-w-[75%] border-2 border-[#6d88a8] bg-[#06111f]/95 px-4 py-3">
+                <div className="pointer-events-none absolute bottom-4 left-4 z-10 max-w-[75%] border-l-[6px] border-[#c42b43] bg-white text-[#292957] px-4 py-3">
 
-                  <p className="text-[10px] font-bold tracking-[0.2em] text-[#90a9c3] sm:text-xs">
+                  <p className="text-[10px] font-bold tracking-[0.2em] text-[#c42b43] sm:text-xs">
                     ● LATEST SIGHTING
                   </p>
 
@@ -533,12 +640,12 @@ export default function Home() {
             {/* RICH SIGHTING CARD */}
 
             {selectedSighting && (
-              <div className="absolute bottom-4 left-4 right-4 z-20 max-h-[70%] overflow-y-auto border-4 border-[#6d88a8] bg-[#06111f]/95 p-5 shadow-[6px_6px_0_#02070d] sm:right-auto sm:w-[390px]">
+              <div className="absolute bottom-4 left-4 right-4 z-20 max-h-[70%] overflow-y-auto border-2 border-[#292957] bg-white text-[#292957] p-5 shadow-[6px_6px_0_#292957] sm:right-auto sm:w-[390px]">
 
                 <div className="flex items-start justify-between gap-4">
 
                   <div>
-                    <p className="text-[10px] font-black tracking-[0.22em] text-[#90a9c3]">
+                    <p className="text-[10px] font-black tracking-[0.22em] text-[#525484]">
 
                       {String(
                         selectedSighting.id
@@ -562,7 +669,7 @@ export default function Home() {
                       {selectedSighting.resort}
                     </h2>
 
-                    <p className="mt-1 text-sm text-[#90a9c3]">
+                    <p className="mt-1 text-sm text-[#525484]">
                       {selectedSighting.city},{" "}
                       {selectedSighting.state}
                     </p>
@@ -571,16 +678,16 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={closeSighting}
-                    className="border border-[#405b78] px-3 py-1 text-lg font-black"
+                    className="border border-[#292957] px-3 py-1 text-lg font-black"
                   >
                     ×
                   </button>
 
                 </div>
 
-                <div className="mt-4 border-t border-[#405b78] pt-4">
+                <div className="mt-4 border-t border-[#292957] pt-4">
 
-                  <p className="text-xs font-bold tracking-[0.14em] text-[#90a9c3]">
+                  <p className="text-xs font-bold tracking-[0.14em] text-[#525484]">
                     {formatFullDate(
                       selectedSighting.visited_at
                     )}
@@ -613,7 +720,7 @@ export default function Home() {
                       }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="border-2 border-white bg-white px-4 py-3 text-center text-xs font-black tracking-[0.12em] text-[#06111f]"
+                      className="border-2 border-[#c42b43] bg-[#c42b43] px-4 py-3 text-center text-xs font-black tracking-[0.12em] text-white"
                     >
                       WATCH REEL →
                     </a>
@@ -626,7 +733,7 @@ export default function Home() {
                         selectedSighting
                       )
                     }
-                    className="border-2 border-[#6d88a8] px-4 py-3 text-xs font-black tracking-[0.12em]"
+                    className="border-2 border-[#292957] px-4 py-3 text-xs font-black tracking-[0.12em]"
                   >
                     {String(sharedId) ===
                     String(
@@ -645,18 +752,18 @@ export default function Home() {
 
           {/* SOCIAL FEED */}
 
-          <aside className="border-4 border-[#405b78] bg-[#071625]">
+          <aside className="border-2 border-[#292957] bg-white">
 
             <button
               type="button"
               onClick={() =>
                 setFeedOpen(!feedOpen)
               }
-              className="flex w-full items-center justify-between border-b-2 border-[#405b78] px-4 py-4 text-left"
+              className="flex w-full items-center justify-between border-b-2 border-[#292957] bg-[#292957] px-4 py-4 text-left text-white"
             >
 
               <div>
-                <p className="text-xs font-black tracking-[0.22em] text-[#90a9c3]">
+                <p className="text-xs font-black tracking-[0.22em] text-[#bfc5f6]">
                   KFAA
                 </p>
 
@@ -699,21 +806,23 @@ export default function Home() {
                     return (
                       <article
                         key={sighting.id}
-                        className={`border-b-2 border-[#405b78] p-4 transition ${
+                        className={`border-b border-[#d6d6e5] p-4 transition ${
                           String(
                             selectedSightingId
                           ) ===
                           String(
                             sighting.id
                           )
-                            ? "bg-[#16314d]"
-                            : "bg-[#071625] hover:bg-[#10243a]"
+                            ? "bg-[#e5e6ff] ring-2 ring-inset ring-[#4145f5]"
+                            : isLatest
+                              ? "border-l-4 border-l-[#c42b43] bg-[#fff2f2] hover:bg-[#ffe7eb]"
+                              : "bg-white hover:bg-[#f1f1fe]"
                         }`}
                       >
 
                         <div className="flex items-start justify-between gap-3">
 
-                          <p className="text-xs font-black tracking-[0.18em] text-[#90a9c3]">
+                          <p className="text-xs font-black tracking-[0.18em] text-[#525484]">
                             #
                             {String(
                               number
@@ -724,7 +833,7 @@ export default function Home() {
                           </p>
 
                           {isLatest && (
-                            <span className="border border-white px-2 py-1 text-[9px] font-black tracking-[0.15em]">
+                            <span className="border border-[#c42b43] bg-[#c42b43] text-white px-2 py-1 text-[9px] font-black tracking-[0.15em]">
                               LATEST
                             </span>
                           )}
@@ -735,7 +844,7 @@ export default function Home() {
                           {sighting.resort}
                         </h3>
 
-                        <p className="mt-1 text-xs text-[#90a9c3]">
+                        <p className="mt-1 text-xs text-[#525484]">
                           {sighting.city},{" "}
                           {sighting.state} ·{" "}
                           {formatDate(
@@ -758,7 +867,7 @@ export default function Home() {
                                 sighting
                               )
                             }
-                            className="border-2 border-white px-3 py-2 text-[10px] font-black tracking-[0.12em]"
+                            className="border-2 border-[#292957] bg-[#292957] text-white px-3 py-2 text-[10px] font-black tracking-[0.12em]"
                           >
                             VIEW ON MAP
                           </button>
@@ -770,7 +879,7 @@ export default function Home() {
                                 sighting
                               )
                             }
-                            className="border-2 border-[#405b78] px-3 py-2 text-[10px] font-black tracking-[0.12em]"
+                            className="border-2 border-[#292957] px-3 py-2 text-[10px] font-black tracking-[0.12em]"
                           >
                             {String(
                               sharedId
@@ -789,7 +898,7 @@ export default function Home() {
                               }
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="border-2 border-[#405b78] px-3 py-2 text-[10px] font-black tracking-[0.12em]"
+                              className="border-2 border-[#292957] px-3 py-2 text-[10px] font-black tracking-[0.12em]"
                             >
                               REEL →
                             </a>
@@ -804,7 +913,7 @@ export default function Home() {
 
                 {sightings.length === 0 &&
                   !loading && (
-                    <div className="p-6 text-center text-sm text-[#90a9c3]">
+                    <div className="p-6 text-center text-sm text-[#525484]">
                       NO SIGHTINGS DETECTED
                     </div>
                   )}
@@ -818,9 +927,9 @@ export default function Home() {
 
         {/* STATS */}
 
-        <section className="grid grid-cols-3 border-t-4 border-[#6d88a8] text-center">
+        <section className="grid grid-cols-3 border-t-2 border-[#292957] bg-white text-center">
 
-          <div className="border-r-2 border-[#405b78] p-4">
+          <div className="border-r border-[#d6d6e5] p-4">
 
             <p className="text-2xl font-black sm:text-3xl">
               {String(resortCount).padStart(
@@ -829,13 +938,13 @@ export default function Home() {
               )}
             </p>
 
-            <p className="mt-1 text-[10px] tracking-[0.18em] text-[#90a9c3] sm:text-xs">
+            <p className="mt-1 text-[10px] tracking-[0.18em] text-[#525484] sm:text-xs">
               RESORTS
             </p>
 
           </div>
 
-          <div className="border-r-2 border-[#405b78] p-4">
+          <div className="border-r border-[#d6d6e5] p-4">
 
             <p className="text-2xl font-black sm:text-3xl">
               {String(stateCount).padStart(
@@ -844,7 +953,7 @@ export default function Home() {
               )}
             </p>
 
-            <p className="mt-1 text-[10px] tracking-[0.18em] text-[#90a9c3] sm:text-xs">
+            <p className="mt-1 text-[10px] tracking-[0.18em] text-[#525484] sm:text-xs">
               STATES
             </p>
 
@@ -859,7 +968,7 @@ export default function Home() {
               )}
             </p>
 
-            <p className="mt-1 text-[10px] tracking-[0.18em] text-[#90a9c3] sm:text-xs">
+            <p className="mt-1 text-[10px] tracking-[0.18em] text-[#525484] sm:text-xs">
               K-FEDS
             </p>
 
@@ -869,7 +978,7 @@ export default function Home() {
 
         {/* TICKER */}
 
-        <footer className="border-t-4 border-[#6d88a8] bg-[#02070d] px-5 py-3">
+        <footer className="bg-[#c42b43] text-white px-5 py-3">
 
           <p className="text-xs font-black tracking-[0.12em] sm:text-sm sm:tracking-[0.16em]">
 
