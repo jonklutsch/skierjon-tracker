@@ -528,15 +528,15 @@ export default function Home() {
               </h1>
             </div>
 
-            <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
+            <div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:w-auto">
 
               <a
                 href="https://www.instagram.com/skierjon/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border-2 border-[#292957] bg-white px-2 py-3 text-center text-[10px] font-black tracking-wider shadow-[3px_3px_0_#292957] transition hover:bg-[#e9eaff] sm:px-5 sm:text-sm"
+                className="border-2 border-[#292957] bg-white px-2 py-3 text-center text-xs font-black tracking-wider shadow-[3px_3px_0_#292957] transition hover:bg-[#e9eaff] sm:px-5 sm:text-sm"
               >
-                INSTAGRAM ↗
+                VISIT SKIERJON’S INSTAGRAM ↗
               </a>
 
               {latestSighting && (
@@ -547,7 +547,7 @@ export default function Home() {
                       latestSighting
                     )
                   }
-                  className="border-2 border-[#c42b43] bg-[#c42b43] px-1 py-3 text-[10px] font-black tracking-wider text-white shadow-[3px_3px_0_#292957] transition hover:bg-[#a82037] sm:px-5 sm:text-sm"
+                  className="border-2 border-[#c42b43] bg-[#c42b43] px-2 py-3 text-center text-xs font-black tracking-wider text-white shadow-[3px_3px_0_#292957] transition hover:bg-[#a82037] sm:px-5 sm:text-sm"
                 >
                   ◎ LOCATE SKIERJON
                 </button>
