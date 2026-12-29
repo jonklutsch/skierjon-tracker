@@ -510,7 +510,7 @@ export default function Home() {
 
         <header className="border-b-2 border-[#292957]">
           <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
-            <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:gap-5">
+            <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:flex sm:w-auto sm:gap-5">
               <TrackerImage
                 src="/kfaa-logos/kfaa-color.webp"
                 alt="K-Fed Across America"
@@ -520,14 +520,14 @@ export default function Home() {
                 className="h-auto w-24 shrink-0 sm:w-44"
                 priority
               />
-              <div className="min-w-0 flex-1 text-center sm:text-left">
-                <h1 className="text-xl font-black leading-tight tracking-tight sm:text-3xl xl:text-4xl">
+              <div className="contents min-w-0 flex-1 sm:block sm:text-left">
+                <h1 className="text-center text-xl font-black leading-tight tracking-tight sm:text-left sm:text-3xl xl:text-4xl">
                   SKIERJON TRACKER
                 </h1>
-                <p className="mt-1 text-[11px] font-bold leading-snug tracking-[0.06em] text-[#292957] sm:text-xs sm:whitespace-nowrap xl:text-sm">
-                  <span className="block sm:inline">FIFTY RESORTS.</span>{" "}
-                  <span className="block sm:inline">FIFTY K-FEDS.</span>{" "}
-                  <span className="block text-[#c42b43] sm:inline">ONE SKIERJON.</span>
+                <p className="col-span-2 whitespace-nowrap text-center text-[clamp(9px,3.1vw,14px)] font-bold leading-snug tracking-[0.02em] text-[#292957] sm:mt-1 sm:text-left sm:text-xs sm:tracking-[0.06em] xl:text-sm">
+                  FIFTY RESORTS.{" "}
+                  FIFTY K-FEDS.{" "}
+                  <span className="text-[#c42b43]">ONE SKIERJON.</span>
                 </p>
               </div>
             </div>
